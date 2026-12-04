@@ -375,7 +375,7 @@ function mtabs(){
   const t=(k,label,v,coin)=>`<button class="mtab" role="tab" data-m="${k}" aria-selected="${mtab===k}">${coin?COIN:''}<span><b>${label}</b><small>${v!=null?'from '+m(v)+' for '+pax:'no packages for these dates'}</small></span></button>`;
   $('mtabs').innerHTML=t('air','Flights + Airbnb',a,coinA)+t('ai','Flights + All-inclusive',b,coinB);
 }
-const REFRESH_URL='';
+const REFRESH_URL='https://flight-refresh.caboverpete.workers.dev/';
 let RF={};try{RF=JSON.parse(localStorage.getItem('rf')||'{}')||{}}catch(e){}
 const rfKey=(code,k)=>code+'|'+k;
 function applyRF(){for(const[key,v]of Object.entries(RF)){const[code,k]=key.split('|');const f=(code==='SJD'?SJD:CUN)[k];if(f&&v&&typeof v.p==='number'&&v.ot===f[2]&&v.rt===f[4]){if(v.orig==null)v.orig=f[0];f[0]=v.p}}}
