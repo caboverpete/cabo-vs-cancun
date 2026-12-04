@@ -1,6 +1,8 @@
-// Cloudflare Worker: refreshes one Denver -> Cabo/Cancun nonstop round trip via SerpApi (Google Flights).
-// Setup: paste into a new Worker, then add a Secret named SERPAPI_KEY with your SerpApi API key.
-// Only answers requests coming from the trip site, and only for DEN -> SJD/CUN in Jan/Feb 2027.
+// Cloudflare Worker for the trip site.
+//  /       refreshes one Denver -> Cabo/Cancun nonstop round trip via SerpApi (Google Flights).
+//  /state  shared favorites, compare, trip plan, checklist and notes (GET to read, PUT to save).
+// Setup: Secret SERPAPI_KEY (SerpApi key), Secret SYNC_PASS (shared passcode), KV binding STATE.
+// Only answers requests coming from the trip site.
 
 const ALLOW = ['https://caboverpete.github.io'];
 
@@ -16,9 +18,10 @@ export default {
       new Response(JSON.stringify({ ...body, at: new Date().toISOString() }), { status, headers: cors });
 
     if (req.method === 'OPTIONS') {
-      return new Response(null, { headers: { ...cors, 'Access-Control-Allow-Methods': 'GET', 'Access-Control-Max-Age': '86400' } });
+      return new Response(null, { headers: { ...cors, 'Access-Control-Allow-Methods': 'GET, PUT', 'Access-Control-Allow-Headers': 'Content-Type, X-Pass', 'Access-Control-Max-Age': '86400' } });
     }
     if (!ALLOW.includes(origin)) return reply({ error: 'Not allowed' }, 403);
+    if (new URL(req.url).pathname === '/state') return state(req, env, reply);
     if (!env.SERPAPI_KEY) return reply({ error: 'SERPAPI_KEY secret is not set' }, 500);
 
     const p = new URL(req.url).searchParams;
@@ -66,3 +69,29 @@ export default {
     }
   },
 };
+
+// ---- Shared trip state ----
+const FIELDS = ['cmp', 'favs', 'plan', 'planBooked', 'planList', 'planNotes', 'rf'];
+const same = (a, b) => {
+  const x = new TextEncoder().encode(a), y = new TextEncoder().encode(b);
+  let d = x.length ^ y.length;
+  for (let i = 0; i < Math.max(x.length, y.length); i++) d |= (x[i] || 0) ^ (y[i] || 0);
+  return d === 0;
+};
+async function state(req, env, reply) {
+  if (!env.STATE || !env.SYNC_PASS) return reply({ error: 'STATE binding or SYNC_PASS secret is not set' }, 500);
+  if (!same(req.headers.get('X-Pass') || '', env.SYNC_PASS)) return reply({ error: 'Wrong passcode' }, 401);
+  const cur = (await env.STATE.get('state', 'json')) || { v: 0, data: {} };
+  if (req.method === 'GET') return reply(cur);
+  if (req.method !== 'PUT') return reply({ error: 'Bad request' }, 400);
+  const body = await req.text();
+  if (body.length > 200000) return reply({ error: 'Too large' }, 413);
+  let fields;
+  try { fields = JSON.parse(body).fields; } catch (e) { return reply({ error: 'Bad JSON' }, 400); }
+  if (!fields || typeof fields !== 'object') return reply({ error: 'Bad request' }, 400);
+  for (const k of FIELDS) if (typeof fields[k] === 'string') cur.data[k] = fields[k];
+  cur.v = (cur.v || 0) + 1;
+  cur.saved = new Date().toISOString();
+  await env.STATE.put('state', JSON.stringify(cur));
+  return reply(cur);
+}

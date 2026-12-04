@@ -47,7 +47,7 @@ button,select{font:inherit;color:inherit}
 .facts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .facts span{font-size:13px;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:4px 10px;color:var(--ink)}
 </style>
-<div class="topbtns" role="group" aria-label="Saved trips"><button id="bCmp" class="tb" disabled><svg class="ic ichk" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M7 12.5l3.2 3.2L17 9"/></svg><span>Compare</span><b id="nCmp">0/2</b></button><button id="bFav" class="tb" disabled><svg class="ic istar" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4L2.8 9.5l6.4-.8z"/></svg><span>Favorites</span><b id="nFav">0</b></button></div>
+<div class="topbtns" role="group" aria-label="Saved trips"><button id="bCmp" class="tb" disabled><svg class="ic ichk" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M7 12.5l3.2 3.2L17 9"/></svg><span>Compare</span><b id="nCmp">0/2</b></button><button id="bFav" class="tb" disabled><svg class="ic istar" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4L2.8 9.5l6.4-.8z"/></svg><span>Favorites</span><b id="nFav">0</b></button><button id="bSync" class="tb sy" title="Share favorites and the trip plan between your devices"><span id="sSync">Sync off</span></button></div>
 <div class="hero">
 <img class="bg" src="hero.jpg" alt="The two of us relaxing on a Mexican beach under a palapa" fetchpriority="high">
 <svg class="picado" viewBox="0 0 1200 78" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
@@ -85,7 +85,7 @@ button,select{font:inherit;color:inherit}
 .per{display:inline-flex;gap:4px;padding:4px;margin-top:14px;border-radius:999px;background:rgba(8,18,38,.55);border:1px solid rgba(255,255,255,.25)}
 .per button{border:0;border-radius:999px;padding:9px 18px;min-height:40px;font:inherit;font-weight:700;font-size:15px;color:#e8eef4;background:transparent;cursor:pointer}
 .per button[aria-selected=true]{background:var(--rosa);color:#fff}
-.topbtns{position:absolute;top:92px;right:max(16px,calc((100% - 1240px)/2 + 24px));z-index:50;display:flex;gap:8px}
+.tb.sy{background:transparent;color:inherit;font-weight:600;box-shadow:none}.tb.sy.on2{border-color:var(--verde)}.tb.sy.bad{border-color:var(--rosa)}.topbtns{position:absolute;top:92px;right:max(16px,calc((100% - 1240px)/2 + 24px));z-index:50;display:flex;gap:8px}
 .tb{display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--gold);background:var(--gold);color:#281a2c;border-radius:999px;padding:8px 14px;min-height:40px;font:inherit;font-size:15px;font-weight:700;cursor:pointer;box-shadow:0 6px 18px -8px #000}
 .tb b{background:rgba(0,0,0,.14);border-radius:999px;padding:1px 8px;font-size:13px}
 .tb:disabled{background:rgba(20,30,48,.82);border-color:rgba(255,255,255,.25);color:#b9c4d2;cursor:default;box-shadow:none}
@@ -388,7 +388,7 @@ async function doRefresh(code,btn){const f=(code==='SJD'?SJD:CUN)[sel];if(!f)ret
  const s=$('rfs-'+code);btn.disabled=true;btn.textContent='↻ Checking Google Flights…';
  try{const r=await fetch(REFRESH_URL+'?'+q);const d=await r.json();if(d.error)throw new Error(d.error);
   if(!d.found){s.textContent=`That ${d.leg==='out'?'outbound':'return'} flight wasn’t in today’s nonstop results. It may be sold out or rescheduled.`;btn.disabled=false;btn.textContent='↻ Refresh this flight’s price';return}
-  const key=rfKey(code,sel),old=RF[key];RF[key]={p:d.price,orig:old&&old.orig!=null?old.orig:f[0],ot:f[2],rt:f[4],at:d.at};try{localStorage.setItem('rf',JSON.stringify(RF))}catch(e){}
+  const key=rfKey(code,sel),old=RF[key];RF[key]={p:d.price,orig:old&&old.orig!=null?old.orig:f[0],ot:f[2],rt:f[4],at:d.at};try{localStorage.setItem('rf',JSON.stringify(RF))}catch(e){}syncSoon();
   f[0]=d.price;all()}
  catch(e){s.textContent='Couldn’t refresh right now: '+String(e.message||e).slice(0,120);btn.disabled=false;btn.textContent='↻ Refresh this flight’s price'}}
 function airPass(cls,name,code,r,other){
@@ -473,7 +473,7 @@ function noData(){const[a,b]=KD(sel);const ab=(q)=>`https://www.airbnb.com/s/${e
   $('nodata').innerHTML=`<h3>${rng(sel)} · prices not checked yet</h3><p>Flights, Airbnbs and all-inclusive packages for late January haven't been pulled yet. Until they are, these links open live searches for these dates.</p><div class="links"><a class="btn" target="_blank" rel="noopener" href="${gf('SJD',sel)}">Cabo flights on Google</a><a class="btn" target="_blank" rel="noopener" href="${gf('CUN',sel)}">Cancún flights on Google</a><a class="btn" target="_blank" rel="noopener" href="${ab('Los Cabos, Baja California Sur, Mexico')}">Cabo beachfront Airbnbs</a><a class="btn" target="_blank" rel="noopener" href="${ab('Cancún, Quintana Roo, Mexico')}">Cancún beachfront Airbnbs</a><a class="btn" target="_blank" rel="noopener" href="https://www.cheapcaribbean.com/">CheapCaribbean</a></div>`}
 function perUI(){try{$('checked').textContent='Prices checked '+new Date(per==='jan'?'2026-12-04T09:30:00-07:00':CHECKED).toLocaleString('en-US',{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'})}catch(e){}document.querySelectorAll('[data-per]').forEach(b=>b.setAttribute('aria-selected',b.dataset.per===per));$('perSub').textContent=PER[per].sub;$('dlab').innerHTML=PER[per].lab}
 /* ---------- compare + favorites ---------- */
-let VIEW=null,CMP=[],FAVS=[],TDB=null;
+let VIEW=null,CMP=[],FAVS=[];
 const tid=t=>[t.k,t.c,t.m,t.s,t.d||''].join('|');
 const okTrip=t=>t&&typeof t==='object'&&typeof t.k==='string'&&SJD[t.k]&&CUN[t.k]&&(t.c==='SJD'||t.c==='CUN')&&(t.m==='air'||(t.m==='ai'&&AIX[t.k]&&AIX[t.k][t.c]))&&typeof t.s==='string'&&t.s.length<120&&(t.d==null||t.d===''||['SJD','LAP','CUN'].includes(t.d));
 const normT=t=>({k:t.k,c:t.c,m:t.m,s:t.s,d:t.d||''});
@@ -495,13 +495,7 @@ function tripTotal(t){const s0=sel,m0=mtab,r0=RANGE,kp=t.k+'|'+t.c,p0=PICK[kp],a
  try{sel=t.k;mtab=t.m;RANGE=null;if(t.m==='air'&&t.s)PICK[kp]={id:t.s,dest:t.d||t.c};if(t.m==='ai'&&t.s)AIPICK[kp]=t.s;v=t.m==='air'?airTotal(t.c):aiTotal(t.c)}
  finally{sel=s0;mtab=m0;RANGE=r0;if(p0===undefined)delete PICK[kp];else PICK[kp]=p0;if(a0===undefined)delete AIPICK[kp];else AIPICK[kp]=a0}return v}
 const tname=t=>`${t.c==='SJD'?'Cabo':'Cancún'} ${t.m==='air'?'flights + Airbnb':'all-inclusive'}, ${rng(t.k)}`;
-function saveTrips(push){try{localStorage.setItem('cmp',JSON.stringify(CMP));localStorage.setItem('favs',JSON.stringify(FAVS))}catch(e){}if(push)pushFavs()}
-let wNext=null,wBusy=false;
-function pushFavs(){if(!TDB)return;wNext=FAVS.map(normT);if(wBusy)return;wBusy=true;(async()=>{while(wNext){const d=wNext;wNext=null;try{await TDB.set({favs:d,v:1})}catch(e){if(e&&e.code==='invalid_argument'){TDB=null;break}}}wBusy=false})()}
-(async()=>{try{if(!window.claude||!claude.use)return;const u=await claude.use('user');const db=await claude.use('db');if(!u||!db)return;const id=await u.id();if(!id)return;
- const ref=db.doc('data/users/'+id+'/trips');const s=await ref.get();TDB=ref;
- if(s.exists){const d=s.data()||{};const remote=cleanList(d.favs);const merged=cleanList([...remote,...FAVS]);const changed=merged.length!==remote.length;FAVS=merged;saveTrips(changed);topUI();if(VIEW)renderView();else main()}
- else if(FAVS.length)pushFavs()}catch(e){}})();
+function saveTrips(push){try{localStorage.setItem('cmp',JSON.stringify(CMP));localStorage.setItem('favs',JSON.stringify(FAVS))}catch(e){}syncSoon()}
 function topUI(){const bc=$('bCmp'),bf=$('bFav');bc.disabled=CMP.length<2;bf.disabled=!FAVS.length;$('nCmp').textContent=CMP.length+'/2';$('nFav').textContent=FAVS.length;bc.classList.toggle('on',VIEW==='cmp');bf.classList.toggle('on',VIEW==='fav');
  bc.title=CMP.length<2?'Check 2 trip cards to compare them':'Compare your 2 checked trips';bf.title=FAVS.length?'See your favorite trips':'Star a trip card to save it here'}
 function toggle(L,t,max){const i=L.findIndex(x=>tid(x)===tid(t));if(i>=0){L.splice(i,1);return false}if(max&&L.length>=max)L.shift();L.push(normT(t));return true}
@@ -522,7 +516,7 @@ let LL={"8220943":[23.0291,-109.7164],"13912373":[21.1943,-86.8061],"29986263":[
 let PLAN=null,PBOOK={},PLIST=[],PNOTES='';
 const PDEF=['Passports valid for the whole trip','Check Mexico entry requirements','Check in online 24 hours before each flight','Pack carry-ons (1 per person)','Tell your bank and card companies about the trip','Reef-safe sunscreen'];
 try{const p=JSON.parse(localStorage.getItem('plan')||'null');if(p&&okTrip(p.t)&&p.pax>=1&&p.pax<=9)PLAN={t:normT(p.t),pax:p.pax|0,at:+p.at||0};PBOOK=JSON.parse(localStorage.getItem('planBooked')||'{}')||{};PLIST=(JSON.parse(localStorage.getItem('planList')||'null')||[]).filter(x=>x&&typeof x.text==='string').map(x=>({text:x.text.slice(0,200),done:!!x.done}));PNOTES=localStorage.getItem('planNotes')||''}catch(e){}
-const savePlan=()=>{try{localStorage.setItem('plan',JSON.stringify(PLAN));localStorage.setItem('planBooked',JSON.stringify(PBOOK));localStorage.setItem('planList',JSON.stringify(PLIST));localStorage.setItem('planNotes',PNOTES)}catch(e){}};
+const savePlan=()=>{try{localStorage.setItem('plan',JSON.stringify(PLAN));localStorage.setItem('planBooked',JSON.stringify(PBOOK));localStorage.setItem('planList',JSON.stringify(PLIST));localStorage.setItem('planNotes',PNOTES)}catch(e){}syncSoon()};
 const escH=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const AIRPORT={SJD:'Los Cabos International Airport (SJD)',CUN:'Cancún International Airport (CUN)'};
 const AIRLINE={Southwest:'https://www.southwest.com/',United:'https://www.united.com/'};
@@ -557,7 +551,7 @@ function renderPlan(){const v=$('view');if(!PLAN){setView(null);return}const D=p
  <section class="pcol"><h3>Checklist</h3><ul class="plist" id="plist">${PLIST.map((x,i)=>`<li class="${x.done?'done':''}"><label><input type="checkbox" data-li="${i}"${x.done?' checked':''}><span>${escH(x.text)}</span></label><button class="pdel" data-ldel="${i}" aria-label="Remove ${escH(x.text)}">×</button></li>`).join('')}</ul>
  <form class="padd" id="padd"><input id="pnew" maxlength="200" placeholder="Add to the checklist…" aria-label="New checklist item"><button class="btn" type="submit">Add</button></form>
  <h3>Trip notes</h3><div class="ptool" role="toolbar" aria-label="Formatting">${[['bold','<b>B</b>','Bold'],['italic','<i>I</i>','Italic'],['underline','<u>U</u>','Underline'],['h3','H','Heading'],['insertUnorderedList','• List','Bulleted list'],['insertOrderedList','1. List','Numbered list']].map(b=>`<button type="button" data-cmd="${b[0]}" aria-label="${b[2]}">${b[1]}</button>`).join('')}</div>
- <div class="pnotes" id="pnotes" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Trip notes">${cleanNotes(PNOTES)||''}</div><p class="note" id="psaved">Saved in this browser.</p></section></div>`}
+ <div class="pnotes" id="pnotes" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Trip notes">${cleanNotes(PNOTES)||''}</div><p class="note" id="psaved">${SPASS?'Shared with your other devices.':'Saved in this browser. Tap Sync at the top to share with your other devices.'}</p></section></div>`}
 function confetti(from,done){if(matchMedia('(prefers-reduced-motion: reduce)').matches){done();return}
  const cv=document.createElement('canvas');cv.className='confetti';document.body.appendChild(cv);const x=cv.getContext('2d'),R=devicePixelRatio||1;const W=cv.width=innerWidth*R,H=cv.height=innerHeight*R;
  const C=['#c42079','#dba224','#188e95','#298d5a','#e36c52','#e4c45a','#7941aa'];const ps=[];const origins=[[from[0]*R,from[1]*R],[W*.15,H*.9],[W*.85,H*.9],[W*.5,H*.35]];
@@ -597,7 +591,7 @@ function openQV(id,k,dest){const L=((ST.S[k]||{})[dest]||[]);const f=L.find(x=>x
  <div class="qa">${!VIEW&&k===sel&&!inTrip?`<button class="btn" data-use="${encodeURIComponent(id)}" data-dest="${dest}" data-qclose>Use in trip</button>`:''}<button class="btn" data-qclose>Close</button><a class="btn go" href="${url}" target="_blank" rel="noopener">Go to Airbnb ↗</a></div></div>`;
  d.classList.remove('gal');try{d.showModal()}catch(x){return false}return true}
 let PNT=null;
-document.addEventListener('input',e=>{if(e.target.id==='pnotes'){clearTimeout(PNT);$('psaved').textContent='Saving…';PNT=setTimeout(()=>{PNOTES=cleanNotes(e.target.innerHTML);savePlan();$('psaved').textContent='Saved in this browser.'},600)}});
+document.addEventListener('input',e=>{if(e.target.id==='pnotes'){clearTimeout(PNT);$('psaved').textContent='Saving…';PNT=setTimeout(()=>{PNOTES=cleanNotes(e.target.innerHTML);savePlan();$('psaved').textContent=SPASS?'Saved · shared with your other devices.':'Saved in this browser.'},600)}});
 document.addEventListener('change',e=>{const bk=e.target.closest('[data-book]');if(bk){PBOOK[bk.dataset.book]=bk.checked;savePlan();renderPlan();return}const li=e.target.closest('[data-li]');if(li){const x=PLIST[+li.dataset.li];if(x){x.done=li.checked;savePlan();renderPlan()}}});
 document.addEventListener('submit',e=>{if(e.target.id==='padd'){e.preventDefault();const i=$('pnew');const t=i.value.trim();if(t){PLIST.push({text:t.slice(0,200),done:false});savePlan();renderPlan();$('pnew').focus()}}});
 document.addEventListener('mousedown',e=>{if(e.target.closest('[data-cmd]'))e.preventDefault()});
@@ -606,7 +600,7 @@ document.addEventListener('click',e=>{
   const pk=e.target.closest('[data-pick]');if(pk){let t;try{t=JSON.parse(decodeURIComponent(pk.dataset.pick))}catch(x){return}if(okTrip(t))pickTrip(t,pk);return}
   const cmd=e.target.closest('[data-cmd]');if(cmd){const c=cmd.dataset.cmd;$('pnotes').focus();if(c==='h3'){const cur=(document.queryCommandValue('formatBlock')||'').toLowerCase();document.execCommand('formatBlock',false,cur==='h3'?'div':'h3')}else document.execCommand(c,false,null);$('pnotes').dispatchEvent(new Event('input',{bubbles:true}));return}
   const ld=e.target.closest('[data-ldel]');if(ld){PLIST.splice(+ld.dataset.ldel,1);savePlan();renderPlan();return}
-  const prs=e.target.closest('#preset');if(prs){if(!prs.dataset.armed){prs.dataset.armed='1';prs.textContent='Tap again to reset everything';setTimeout(()=>{if(prs.isConnected){delete prs.dataset.armed;prs.textContent='Reset — undo “This is the one!”'}},4000);return}PLAN=null;PBOOK={};PLIST=[];PNOTES='';try{['plan','planBooked','planList','planNotes'].forEach(k=>localStorage.removeItem(k))}catch(x){}setView(null);return}
+  const prs=e.target.closest('#preset');if(prs){if(!prs.dataset.armed){prs.dataset.armed='1';prs.textContent='Tap again to reset everything';setTimeout(()=>{if(prs.isConnected){delete prs.dataset.armed;prs.textContent='Reset — undo “This is the one!”'}},4000);return}PLAN=null;PBOOK={};PLIST=[];PNOTES='';try{['plan','planBooked','planList','planNotes'].forEach(k=>localStorage.removeItem(k))}catch(x){}syncSoon();setView(null);return}
   const qv=e.target.closest('[data-qv]');if(qv){openQV(decodeURIComponent(qv.dataset.qv),qv.dataset.qk,qv.dataset.qd);return}
   if(e.target.id==='qv'){e.target.close();return}
   const gl=e.target.closest('[data-gal]');if(gl){const d=$('qv');const b=d.querySelector('.qb');d.classList.add('gal');let g=d.querySelector('.qgal');if(!g){b.insertAdjacentHTML('beforebegin',galHTML(decodeURIComponent(gl.dataset.gal)));}d.querySelector('.qgal').scrollTop=0;return}
@@ -639,9 +633,50 @@ const okDrop=p=>p&&DRAG&&p.dataset.drop===(DRAG.dest==='CUN'?'CUN':'SJD');
 document.addEventListener('dragover',e=>{const p=e.target.closest&&e.target.closest('.pass');if(okDrop(p)){e.preventDefault();p.classList.add('over')}});
 document.addEventListener('dragleave',e=>{const p=e.target.closest&&e.target.closest('.pass');if(p&&!p.contains(e.relatedTarget))p.classList.remove('over')});
 document.addEventListener('drop',e=>{const p=e.target.closest&&e.target.closest('.pass');if(okDrop(p)){e.preventDefault();const d=DRAG;DRAG=null;if(d.ai!=null)setAI(d.ai,d.dest);else setPick(d.id,d.dest)}});
+/* ---- Shared sync (Cloudflare Worker + KV) ---- */
+var SYNC_URL=REFRESH_URL+'state',SF=['cmp','favs','plan','planBooked','planList','planNotes','rf'];
+var SPASS='',SV=0,SBASE=null,sT=null,sBusy=false,sAgain=false;
+try{SPASS=localStorage.getItem('syncPass')||'';SV=+localStorage.getItem('syncV')||0;SBASE=JSON.parse(localStorage.getItem('syncBase')||'null')}catch(e){}
+function sGet(){return{cmp:JSON.stringify(CMP),favs:JSON.stringify(FAVS),plan:JSON.stringify(PLAN),planBooked:JSON.stringify(PBOOK),planList:JSON.stringify(PLIST),planNotes:PNOTES,rf:JSON.stringify(RF)}}
+function sDirty(){const c=sGet(),d={};if(!SBASE)return d;for(const k of SF)if(c[k]!==SBASE[k])d[k]=c[k];return d}
+function sKeep(){try{localStorage.setItem('syncV',SV);localStorage.setItem('syncBase',JSON.stringify(SBASE))}catch(e){}}
+function sUI(st,msg){const b=$('bSync');if(!b)return;b.classList.toggle('on2',st==='ok');b.classList.toggle('bad',st==='bad');$('sSync').textContent=msg||(!SPASS?'Sync off':st==='ok'?'✓ Synced':st==='off'?'Sync offline':'Syncing…')}
+function syncSoon(){if(!SPASS||!SBASE)return;clearTimeout(sT);sT=setTimeout(syncPush,700)}
+function sBadPass(){SPASS='';SBASE=null;SV=0;try{['syncPass','syncV','syncBase'].forEach(k=>localStorage.removeItem(k))}catch(e){}sUI('bad','Wrong passcode')}
+async function sFetch(opt){const r=await fetch(SYNC_URL,{cache:'no-store',...opt,headers:{'X-Pass':SPASS,...(opt&&opt.headers||{})}});if(r.status===401){sBadPass();throw 0}const j=await r.json();if(j.error)throw new Error(j.error);return j}
+async function syncPush(){if(!SPASS||!SBASE)return;if(sBusy){sAgain=true;return}const d=sDirty();if(!Object.keys(d).length)return;sBusy=true;sUI('busy');
+ try{const j=await sFetch({method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:d})});Object.assign(SBASE,d);SV=j.v;sKeep();sUI('ok')}catch(e){if(SPASS)sUI('off')}
+ sBusy=false;if(sAgain){sAgain=false;syncSoon()}}
+function sApply(k,v){try{
+ if(k==='cmp')CMP=cleanList(JSON.parse(v)).slice(0,2);
+ else if(k==='favs')FAVS=cleanList(JSON.parse(v));
+ else if(k==='plan'){const p=JSON.parse(v);PLAN=p&&okTrip(p.t)?{t:normT(p.t),pax:(p.pax|0)||2,at:+p.at||0}:null}
+ else if(k==='planBooked')PBOOK=JSON.parse(v)||{};
+ else if(k==='planList')PLIST=(JSON.parse(v)||[]).filter(x=>x&&typeof x.text==='string').map(x=>({text:x.text.slice(0,200),done:!!x.done}));
+ else if(k==='planNotes')PNOTES=cleanNotes(String(v||''));
+ else if(k==='rf'){RF=JSON.parse(v)||{};applyRF()}}catch(e){}}
+function sEmpty(v){return v==null||['','null','[]','{}'].includes(v)}
+async function syncPull(){if(!SPASS||sBusy)return;const ae=document.activeElement;if(ae&&(ae.id==='pnotes'||ae.id==='pnew'))return;
+ sBusy=true;let ch=false;const hadPlan=!!PLAN;
+ try{const j=await sFetch();const R=j.data||{};
+  if(!SBASE){SBASE={};for(const k of SF){const r=R[k];if(sEmpty(r)){SBASE[k]=r||'';continue}
+    if(k==='favs'){const loc=FAVS;sApply(k,r);FAVS=cleanList([...FAVS,...loc])}else sApply(k,r);SBASE[k]=r;ch=true}}
+  else if(j.v!==SV){const dirty=sDirty();for(const k of SF){const r=R[k];if(r==null||r===SBASE[k]||k in dirty)continue;sApply(k,r);SBASE[k]=sGet()[k];ch=true}}
+  SV=j.v;sKeep();sUI('ok')}catch(e){if(SPASS)sUI('off')}
+ sBusy=false;
+ if(ch){try{localStorage.setItem('cmp',JSON.stringify(CMP));localStorage.setItem('favs',JSON.stringify(FAVS));localStorage.setItem('plan',JSON.stringify(PLAN));localStorage.setItem('planBooked',JSON.stringify(PBOOK));localStorage.setItem('planList',JSON.stringify(PLIST));localStorage.setItem('planNotes',PNOTES);localStorage.setItem('rf',JSON.stringify(RF))}catch(e){}
+  if(PLAN&&!hadPlan)setView('plan');else if(!PLAN&&VIEW==='plan')setView(null);else all()}
+ syncSoon()}
+document.addEventListener('click',e=>{if(!e.target.closest('#bSync'))return;
+ if(SPASS){syncPull();return}
+ const p=(prompt('Enter your shared trip passcode to sync favorites, compare and the trip plan with your other devices:')||'').trim();if(!p)return;
+ SPASS=p;try{localStorage.setItem('syncPass',p)}catch(x){}sUI('busy');syncPull()});
+setInterval(()=>{if(!document.hidden)syncPull()},30000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncPull()});
 applyRF();
 all();
 if(PLAN)setView('plan');
+sUI();syncPull();
 const clean=v=>typeof v==='string'?v.replace(/[<>&"']/g,''):Array.isArray(v)?v.map(clean):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).map(([k,x])=>[clean(k),clean(x)])):v;
 const showChecked=()=>{try{$('checked').textContent='Prices checked '+new Date(CHECKED).toLocaleString('en-US',{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'})}catch(e){}};
 perUI();
