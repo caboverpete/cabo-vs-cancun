@@ -1,5 +1,6 @@
 // Cloudflare Worker for the trip site.
 //  /       refreshes one Denver -> Cabo/Cancun nonstop round trip via SerpApi (Google Flights).
+//  /hotels all-inclusive resort prices (hotel only) for a short stay, via SerpApi Google Hotels; cached 1 day.
 //  /state  shared favorites, compare, trip plan, checklist and notes (GET to read, PUT to save).
 // Setup: Secret SERPAPI_KEY (SerpApi key), Secret SYNC_PASS (shared passcode), KV binding STATE.
 // Only answers requests coming from the trip site.
@@ -22,6 +23,7 @@ export default {
     }
     if (!ALLOW.includes(origin)) return reply({ error: 'Not allowed' }, 403);
     if (new URL(req.url).pathname === '/state') return state(req, env, reply);
+    if (new URL(req.url).pathname === '/hotels') return hotels(req, env, reply);
     if (!env.SERPAPI_KEY) return reply({ error: 'SERPAPI_KEY secret is not set' }, 500);
 
     const p = new URL(req.url).searchParams;
@@ -94,4 +96,41 @@ async function state(req, env, reply) {
   cur.saved = new Date().toISOString();
   await env.STATE.put('state', JSON.stringify(cur));
   return reply(cur);
+}
+
+// ---- All-inclusive resorts, hotel only ----
+const HQ = { SJD: 'all inclusive resorts San Jose del Cabo', CUN: 'all inclusive resorts Cancun' };
+async function hotels(req, env, reply) {
+  if (!env.SERPAPI_KEY) return reply({ error: 'SERPAPI_KEY secret is not set' }, 500);
+  const p = new URL(req.url).searchParams;
+  const dest = p.get('dest'), ci = p.get('in'), co = p.get('out');
+  const date = /^2027-02-\d\d$/;
+  if (!HQ[dest] || !date.test(ci || '') || !date.test(co || '') || co <= ci) return reply({ error: 'Bad request' }, 400);
+  const key = `hotels|${dest}|${ci}|${co}`;
+  if (env.STATE && p.get('fresh') !== '1') {
+    const hit = await env.STATE.get(key, 'json');
+    if (hit) return reply({ ...hit, cached: true });
+  }
+  const q = {
+    engine: 'google_hotels', api_key: env.SERPAPI_KEY, q: HQ[dest], check_in_date: ci, check_out_date: co,
+    adults: '2', currency: 'USD', hl: 'en', gl: 'us', sort_by: '3',
+  };
+  try {
+    const r = await fetch('https://serpapi.com/search.json?' + new URLSearchParams(q));
+    const d = await r.json();
+    if (d.error) throw new Error(d.error);
+    const list = (d.properties || [])
+      .filter((x) => (x.amenities || []).some((a) => /all-inclusive/i.test(a)) && x.total_rate && x.total_rate.extracted_lowest)
+      .map((x) => ({
+        name: x.name, total: x.total_rate.extracted_lowest, night: x.rate_per_night && x.rate_per_night.extracted_lowest,
+        stars: x.extracted_hotel_class || null, rating: x.overall_rating || null, reviews: x.reviews || null,
+        lat: x.gps_coordinates && x.gps_coordinates.latitude, lng: x.gps_coordinates && x.gps_coordinates.longitude,
+        link: x.link || null, img: (x.images && x.images[0] && x.images[0].thumbnail) || null,
+      }));
+    const out = { found: list.length, hotels: list };
+    if (env.STATE) await env.STATE.put(key, JSON.stringify(out), { expirationTtl: 86400 });
+    return reply(out);
+  } catch (e) {
+    return reply({ error: String(e.message || e).slice(0, 200) }, 502);
+  }
 }
