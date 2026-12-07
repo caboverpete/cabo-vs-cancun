@@ -178,7 +178,7 @@ body.nd .needdata{display:none}body.nd .nodata{display:block}
 </section>
 
 <style>
-.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+#fcard{margin-bottom:16px}.pass.fl .hd{background:linear-gradient(135deg,#1d3557,#0b1a2e)}.fgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0}.fcol{padding:14px 20px;display:flex;flex-direction:column;gap:10px}.fcol+.fcol{border-left:1px solid var(--line)}.fch{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.fch b{font-size:18px}.fcol.cabo .fch b{color:var(--cabo)}.fcol.cun .fch b{color:var(--cun)}.fch small{color:var(--mute)}.fwin{background:var(--goldbg);color:var(--ink);border:1px solid var(--gold);font-size:12px;font-weight:600;border-radius:6px;padding:1px 8px}.fpr{display:flex;justify-content:space-between;align-items:baseline;gap:8px;border-top:1px solid var(--line);padding-top:8px;color:var(--mute);font-size:14px}.fpr b{color:var(--ink);font-size:18px}.fpr b small{font-size:12px;color:var(--mute);font-weight:400}.fcol .btn{align-self:flex-start}@media (max-width:760px){.fgrid{grid-template-columns:1fr}.fcol+.fcol{border-left:0;border-top:1px solid var(--line)}}.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .pass{border-radius:18px;overflow:hidden;border:1px solid var(--line);display:flex;flex-direction:column}
 .pass .hd{padding:16px 20px;color:#fff;display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;position:relative;overflow:hidden}
 .pass .hd>*{position:relative}.pass .deco{position:absolute;right:120px;bottom:-4px;width:110px;height:80px;opacity:.28}
@@ -215,6 +215,7 @@ details ul{margin:6px 0 0;padding-left:18px}
 </style>
 <section class="band needdata mainv" style="padding-top:12px">
   <div class="mtabs" id="mtabs" role="tablist" aria-label="Trip type"></div>
+  <div id="fcard"></div>
   <div class="pair" id="pair"></div>
 <style>
 .stays{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:12px}
@@ -481,9 +482,22 @@ function splitStays(){
   $('stayNote').textContent=`Tap “Use in trip” to put a stay in the card above. Airbnb prices are for 2 guests with fees, from Airbnb (beachfront, 4.75★+). Resort prices are the lowest Google Hotels rate for 2 adults, resort only (no flights), at resorts that are all-inclusive. They run about 20% above what CheapCaribbean packages imply, so booking a resort on CheapCaribbean (Hotel Only) may come in lower. Prices checked ${SPLIT_AT}.`;
 }
 
+function flightsCard(){
+  const[a,b]=KD(sel),S=SJD[sel],C=CUN[sel];if(!S||!C){$('fcard').innerHTML='';return}
+  const lo=Math.min(S[0],C[0]);
+  const col=(code,name,r)=>{const[p,oa,ot,ra,rt,two,oo,or]=r;const v=RF[rfKey(code,sel)],live=v&&v.ot===ot;
+   return `<div class="fcol ${code==='SJD'?'cabo':'cun'}"><div class="fch"><b>${name}</b><small>Denver ⇄ ${code==='SJD'?'Los Cabos (SJD)':'Cancún (CUN)'}</small>${p===lo&&S[0]!==C[0]?'<span class="fwin">Cheaper</span>':''}</div>
+   <div class="leg"><div class="k">Out · ${dd(a)}</div><div><div class="t nw">${ot}</div><div class="a">${oa} · nonstop</div></div></div>
+   <div class="leg"><div class="k">Back · ${dd(b)}</div><div><div class="t nw">${rt}</div><div class="a">${ra} · nonstop</div></div></div>
+   <div class="fpr"><span>${m(p)} round trip each${live?' · <i>live price</i>':''}</span><b>${m(p*pax)}<small> for ${pax}</small></b></div>
+   ${two?`<div class="warn">2 tickets: ${oa} out and ${ra} back, booked separately.</div>`:''}
+   <details><summary>Other flight times this day (${oo.length+or.length})</summary><ul>${oo.map(x=>`<li>Out ${x}</li>`).join('')}${or.map(x=>`<li>Back ${x}</li>`).join('')}</ul><p class="note" style="margin:6px 0 0">Round-trip price per person.</p></details>
+   <a class="btn" href="${gf(code,sel)}" target="_blank" rel="noopener">See on Google Flights</a></div>`};
+  $('fcard').innerHTML=`<article class="pass fl"><div class="hd"><div class="nm">Flights only<small>${rng(sel)} · ${nights(sel)} nights · nonstop · 1 carry-on each</small></div><div class="tot"><b>${m(lo*pax)}</b><small>cheapest round trip for ${pax}</small></div></div><div class="bd fgrid">${col('SJD','Cabo',S)}${col('CUN','Cancún',C)}</div></article>`;
+}
 function main(){
   if(VIEW){renderView();return}
-  mtabs();
+  mtabs();flightsCard();
   const s=SJD[sel],c=CUN[sel];
   $('pair').innerHTML=mtab==='split'?splitPass('cabo','Cabo','SJD',s)+splitPass('cun','Cancún','CUN',c):mtab==='air'?airPass('cabo','Cabo','SJD',s,c)+airPass('cun','Cancún','CUN',c,s):aiPass('cabo','Cabo','SJD')+aiPass('cun','Cancún','CUN');
   const A=mtab==='split'?[spTotal('SJD'),spTotal('CUN')]:mtab==='air'?[airTotal('SJD'),airTotal('CUN')]:[aiTotal('SJD'),aiTotal('CUN')];
