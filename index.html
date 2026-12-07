@@ -65,7 +65,7 @@ button,select{font:inherit;color:inherit}
     <div>
       <h1 id="h1">Cabo or Cancún? <em>Pick your dates.</em></h1>
       <p class="sub">¡Vámonos! Nonstop from Denver · round trip · <span id="perSub">trips that include Feb 18, 2027</span></p>
-      <div class="per" id="per" role="tablist" aria-label="Travel window"><button role="tab" data-per="jan">Late January</button><button role="tab" data-per="feb">Mid-February</button></div>
+      <div class="per" id="per" hidden role="tablist" aria-label="Travel window"><button role="tab" data-per="jan">Late January</button><button role="tab" data-per="feb">Mid-February</button></div>
     </div>
     <div class="pax">Travelers
       <div class="step"><button id="minus" aria-label="Fewer travelers">−</button><span id="paxN">2</span><button id="plus" aria-label="More travelers">+</button></div>
@@ -82,7 +82,7 @@ button,select{font:inherit;color:inherit}
 .chip[aria-pressed=true]{background:var(--rosa);border-color:var(--rosa);color:#fff}.chip[aria-pressed=true] small{color:#fff}
 .chip.ideal{background:var(--goldbg);border-color:var(--gold)}
 .lab{font-size:14px;color:var(--mute);margin:0 0 6px}
-.per{display:inline-flex;gap:4px;padding:4px;margin-top:14px;border-radius:999px;background:rgba(8,18,38,.55);border:1px solid rgba(255,255,255,.25)}
+.per[hidden]{display:none!important}.per{display:inline-flex;gap:4px;padding:4px;margin-top:14px;border-radius:999px;background:rgba(8,18,38,.55);border:1px solid rgba(255,255,255,.25)}
 .per button{border:0;border-radius:999px;padding:9px 18px;min-height:40px;font:inherit;font-weight:700;font-size:15px;color:#e8eef4;background:transparent;cursor:pointer}
 .per button[aria-selected=true]{background:var(--rosa);color:#fff}
 .tb.sy{background:rgba(20,30,48,.82);border-color:rgba(255,255,255,.25);color:#e8eef4;box-shadow:none}.tb.sy.on2{border-color:var(--verde)}.tb.sy.bad{border-color:var(--rosa)}.topbtns{position:absolute;top:92px;right:calc(max((100% - 1240px)/2,0px) + max(5vw,16px));z-index:50;display:flex;gap:6px}
@@ -348,7 +348,7 @@ const nights=k=>{const[a,b]=KD(k);return Math.round((b-a)/864e5)};
 const has=k=>!!(SJD[k]&&CUN[k]);
 const gf=(code,k)=>{const[a,b]=KD(k);return 'https://www.google.com/travel/flights?q='+encodeURIComponent(`Flights from DEN to ${code} on ${iso(a)} through ${iso(b)} nonstop`)+'&curr=USD'};
 let pax=2,sel='13-20',sort='date',mtab='air',ctab='SJD',RANGE=null,PICK={},AIPICK={};
-try{pax=Math.min(9,Math.max(1,+localStorage.getItem('pax')||2));per=localStorage.getItem('per')==='jan'?'jan':'feb';SELS=JSON.parse(localStorage.getItem('sels')||'{}');sel=SELS[per]||localStorage.getItem('sel')||sel;if(!PER[per].keys.includes(sel))sel=PER[per].def;keys=PER[per].keys;mtab=localStorage.getItem('mtab')==='ai'?'ai':'air';PICK=JSON.parse(localStorage.getItem('pick')||'{}');AIPICK=JSON.parse(localStorage.getItem('aipick')||'{}')}catch(e){}
+try{pax=Math.min(9,Math.max(1,+localStorage.getItem('pax')||2));per='feb';SELS=JSON.parse(localStorage.getItem('sels')||'{}');sel=SELS[per]||localStorage.getItem('sel')||sel;if(!PER[per].keys.includes(sel))sel=PER[per].def;keys=PER[per].keys;mtab=localStorage.getItem('mtab')==='ai'?'ai':'air';PICK=JSON.parse(localStorage.getItem('pick')||'{}');AIPICK=JSON.parse(localStorage.getItem('aipick')||'{}')}catch(e){}
 const save=()=>{try{localStorage.setItem('pax',pax);localStorage.setItem('sel',sel);SELS[per]=sel;localStorage.setItem('per',per);localStorage.setItem('sels',JSON.stringify(SELS));localStorage.setItem('mtab',mtab);localStorage.setItem('pick',JSON.stringify(PICK));localStorage.setItem('aipick',JSON.stringify(AIPICK))}catch(e){}};
 let IDEAL=PER[per].ideal;
 const CITY={HOU:'Houston',SAN:'San Diego',DFW:'Dallas',PHX:'Phoenix',LAX:'Los Angeles',SLC:'Salt Lake City',MEX:'Mexico City',ORD:'Chicago',ATL:'Atlanta',YYZ:'Toronto',LAS:'Las Vegas',IAH:'Houston'};
@@ -475,7 +475,7 @@ function perUI(){try{$('checked').textContent='Prices checked '+new Date(per==='
 /* ---------- compare + favorites ---------- */
 let VIEW=null,CMP=[],FAVS=[];
 const tid=t=>[t.k,t.c,t.m,t.s,t.d||''].join('|');
-const okTrip=t=>t&&typeof t==='object'&&typeof t.k==='string'&&SJD[t.k]&&CUN[t.k]&&(t.c==='SJD'||t.c==='CUN')&&(t.m==='air'||(t.m==='ai'&&AIX[t.k]&&AIX[t.k][t.c]))&&typeof t.s==='string'&&t.s.length<120&&(t.d==null||t.d===''||['SJD','LAP','CUN'].includes(t.d));
+const okTrip=t=>t&&typeof t==='object'&&typeof t.k==='string'&&t.k[0]!=='J'&&SJD[t.k]&&CUN[t.k]&&(t.c==='SJD'||t.c==='CUN')&&(t.m==='air'||(t.m==='ai'&&AIX[t.k]&&AIX[t.k][t.c]))&&typeof t.s==='string'&&t.s.length<120&&(t.d==null||t.d===''||['SJD','LAP','CUN'].includes(t.d));
 const normT=t=>({k:t.k,c:t.c,m:t.m,s:t.s,d:t.d||''});
 const cleanList=a=>{const seen=new Set();return(Array.isArray(a)?a:[]).filter(okTrip).map(normT).filter(t=>!seen.has(tid(t))&&seen.add(tid(t)))};
 try{CMP=cleanList(JSON.parse(localStorage.getItem('cmp')||'[]')).slice(0,2);FAVS=cleanList(JSON.parse(localStorage.getItem('favs')||'[]'))}catch(e){}
