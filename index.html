@@ -485,11 +485,12 @@ function splitStays(){
 function flightsCard(){
   const[a,b]=KD(sel),S=SJD[sel],C=CUN[sel];if(!S||!C){$('fcard').innerHTML='';return}
   const lo=Math.min(S[0],C[0]);
-  const col=(code,name,r)=>{const[p,oa,ot,ra,rt,two,oo,or]=r;const v=RF[rfKey(code,sel)],live=v&&v.ot===ot;
+  const col=(code,name,r)=>{const[p,oa,ot,ra,rt,two,oo,or]=r;
    return `<div class="fcol ${code==='SJD'?'cabo':'cun'}"><div class="fch"><b>${name}</b><small>Denver ⇄ ${code==='SJD'?'Los Cabos (SJD)':'Cancún (CUN)'}</small>${p===lo&&S[0]!==C[0]?'<span class="fwin">Cheaper</span>':''}</div>
    <div class="leg"><div class="k">Out · ${dd(a)}</div><div><div class="t nw">${ot}</div><div class="a">${oa} · nonstop</div></div></div>
    <div class="leg"><div class="k">Back · ${dd(b)}</div><div><div class="t nw">${rt}</div><div class="a">${ra} · nonstop</div></div></div>
-   <div class="fpr"><span>${m(p)} round trip each${live?' · <i>live price</i>':''}</span><b>${m(p*pax)}<small> for ${pax}</small></b></div>
+   <div class="fpr"><span>${m(p)} round trip each</span><b>${m(p*pax)}<small> for ${pax}</small></b></div>
+   ${rfHTML(code,r)}
    ${two?`<div class="warn">2 tickets: ${oa} out and ${ra} back, booked separately.</div>`:''}
    <details><summary>Other flight times this day (${oo.length+or.length})</summary><ul>${oo.map(x=>`<li>Out ${x}</li>`).join('')}${or.map(x=>`<li>Back ${x}</li>`).join('')}</ul><p class="note" style="margin:6px 0 0">Round-trip price per person.</p></details>
    <a class="btn" href="${gf(code,sel)}" target="_blank" rel="noopener">See on Google Flights</a></div>`};
