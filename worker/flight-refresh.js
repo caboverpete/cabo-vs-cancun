@@ -119,16 +119,18 @@ async function hotels(req, env, reply) {
     const r = await fetch('https://serpapi.com/search.json?' + new URLSearchParams(q));
     const d = await r.json();
     if (d.error) throw new Error(d.error);
-    const list = (d.properties || [])
-      .filter((x) => (x.amenities || []).some((a) => /all-inclusive/i.test(a)) && x.total_rate && x.total_rate.extracted_lowest)
+    const props = d.properties || [];
+    const list = props
+      .filter((x) => x.total_rate && x.total_rate.extracted_lowest)
       .map((x) => ({
         name: x.name, total: x.total_rate.extracted_lowest, night: x.rate_per_night && x.rate_per_night.extracted_lowest,
+        ai: /all[- ]inclusive/i.test([x.name, x.description, ...(x.amenities || [])].join(' ')),
         stars: x.extracted_hotel_class || null, rating: x.overall_rating || null, reviews: x.reviews || null,
         lat: x.gps_coordinates && x.gps_coordinates.latitude, lng: x.gps_coordinates && x.gps_coordinates.longitude,
-        link: x.link || null, img: (x.images && x.images[0] && x.images[0].thumbnail) || null,
+        link: x.link || null,
       }));
-    const out = { found: list.length, hotels: list };
-    if (env.STATE) await env.STATE.put(key, JSON.stringify(out), { expirationTtl: 86400 });
+    const out = { found: list.length, raw: props.length, hotels: list };
+    if (env.STATE && list.length) await env.STATE.put(key, JSON.stringify(out), { expirationTtl: 86400 });
     return reply(out);
   } catch (e) {
     return reply({ error: String(e.message || e).slice(0, 200) }, 502);
